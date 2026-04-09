@@ -1,0 +1,74 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* ── Custom range slider ─────────────────────────────────────────────────── */
+@layer components {
+  .slider {
+    @apply w-full h-1.5 appearance-none cursor-pointer rounded-full outline-none;
+    background: transparent;
+  }
+
+  /* Track */
+  .slider::-webkit-slider-runnable-track {
+    @apply h-1.5 rounded-full;
+    background: #27272a; /* zinc-800 */
+  }
+  .slider::-moz-range-track {
+    @apply h-1.5 rounded-full;
+    background: #27272a;
+  }
+
+  /* Thumb */
+  .slider::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    @apply w-4 h-4 rounded-full border-2 -mt-[5px];
+    background: var(--thumb-color, #C9A84C);
+    border-color: var(--thumb-border, #0C0C14);
+    box-shadow: 0 0 0 0 rgba(201,168,76,0);
+    transition: box-shadow 0.15s ease;
+  }
+  .slider::-moz-range-thumb {
+    @apply w-4 h-4 rounded-full border-2;
+    background: var(--thumb-color, #C9A84C);
+    border-color: var(--thumb-border, #0C0C14);
+  }
+
+  .slider:focus::-webkit-slider-thumb {
+    box-shadow: 0 0 0 4px rgba(201,168,76,0.25);
+  }
+
+  .slider-blue::-webkit-slider-thumb  { --thumb-color: #3B82F6; }
+  .slider-blue::-moz-range-thumb      { --thumb-color: #3B82F6; }
+
+  /* ── Glass card ────────────────────────────────────────────────────────── */
+  .card {
+    @apply bg-zinc-900 border border-zinc-800 rounded-2xl;
+  }
+
+  .card-sm {
+    @apply bg-zinc-900/60 border border-zinc-800/60 rounded-xl;
+  }
+
+  /* ── KPI value ──────────────────────────────────────────────────────────── */
+  .kpi-value {
+    @apply font-mono font-semibold text-zinc-100 tabular-nums;
+  }
+}
+
+/* ── Scrollbar ───────────────────────────────────────────────────────────── */
+::-webkit-scrollbar        { width: 6px; height: 6px; }
+::-webkit-scrollbar-track  { background: #0C0C14; }
+::-webkit-scrollbar-thumb  { background: #3f3f46; border-radius: 3px; }
+::-webkit-scrollbar-thumb:hover { background: #52525b; }
+
+/* ── Base ────────────────────────────────────────────────────────────────── */
+html { scroll-behavior: smooth; }
+body { @apply bg-zinc-950 text-zinc-100 antialiased; }
+
+/* Recharts tooltip override */
+.recharts-tooltip-wrapper .recharts-default-tooltip {
+  @apply !bg-zinc-900 !border-zinc-700 !rounded-xl !shadow-xl;
+}
+.recharts-tooltip-item { @apply !text-zinc-200; }
+.recharts-tooltip-label { @apply !text-zinc-400 !text-xs; }
