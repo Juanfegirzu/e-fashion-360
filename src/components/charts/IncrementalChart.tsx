@@ -1,12 +1,12 @@
 import {
   AreaChart, Area, XAxis, YAxis, CartesianGrid,
-  Tooltip, ResponsiveContainer, ReferenceLine,
+  Tooltip, ResponsiveContainer,
 } from 'recharts'
-import type { CurrentInputs, ScenarioResult } from '../../types'
+import type { SimInputs, ScenarioResult } from '../../types'
 import { formatCOP, formatMonths } from '../../lib/formatters'
 
 interface Props {
-  inputs: CurrentInputs
+  inputs: SimInputs
   projected: ScenarioResult
   aggressive: ScenarioResult
 }
@@ -28,8 +28,6 @@ const CustomTooltip = ({ active, payload, label }: any) => {
 }
 
 export function IncrementalChart({ inputs, projected, aggressive }: Props) {
-  // Simulate 6 months of incremental cumulative revenue
-  // Assumes the improvement ramps up over the first 3 months then stabilizes
   const rampFactor = (month: number) => Math.min(1, month / 3)
 
   const data = Array.from({ length: 7 }, (_, i) => {
@@ -37,13 +35,12 @@ export function IncrementalChart({ inputs, projected, aggressive }: Props) {
     const rf = rampFactor(m)
     return {
       month: m,
-      'Acumulado proyectado':  projected.salesIncrement  * rf * m,
-      'Acumulado agresivo':    aggressive.salesIncrement * rf * m,
-      'Costo EF360 acum.':     inputs.efashion360 * m,
+      'Acumulado proyectado': projected.salesIncrement  * rf * m,
+      'Acumulado agresivo':   aggressive.salesIncrement * rf * m,
+      'Costo EF360 acum.':    inputs.efashion360 * m,
     }
   })
 
-  // Payback crossing point
   const paybackMonthProj = projected.salesIncrement > 0
     ? inputs.efashion360 / projected.salesIncrement
     : null

@@ -1,19 +1,22 @@
-import { Zap } from 'lucide-react'
+import { TrendingUp, Zap } from 'lucide-react'
 import { SliderInput } from './SliderInput'
-import type { ProjectionDeltas } from '../../types'
+import type { ProjectionDeltas, ScenarioResult } from '../../types'
 import { BOUNDS, AGGRESSIVE_MULTIPLIER } from '../../data/defaults'
+import { formatDelta } from '../../lib/formatters'
 
 interface Props {
   deltas: ProjectionDeltas
+  projected: ScenarioResult
+  aggressive: ScenarioResult
   onChange: (p: Partial<ProjectionDeltas>) => void
 }
 
-function deltaFormat(v: number) {
+function deltaFmt(v: number) {
   const sign = v >= 0 ? '+' : ''
   return `${sign}${v.toFixed(0)}%`
 }
 
-export function ProjectionPanel({ deltas, onChange }: Props) {
+export function ProjectionPanel({ deltas, projected, aggressive, onChange }: Props) {
   return (
     <div className="card p-5 space-y-5">
       {/* Header */}
@@ -22,6 +25,40 @@ export function ProjectionPanel({ deltas, onChange }: Props) {
         <p className="text-xs text-zinc-500 mt-0.5">
           Mueve los sliders para construir el escenario de crecimiento
         </p>
+      </div>
+
+      {/* ── PRIMARY: Sales growth result ─────────────────────────────────── */}
+      <div className="rounded-xl border border-zinc-700 bg-zinc-900 p-4 space-y-3">
+        <div className="flex items-center gap-2">
+          <TrendingUp size={14} className="text-brand-gold" />
+          <p className="text-xs font-semibold text-zinc-300 uppercase tracking-wider">
+            Crecimiento en ventas
+          </p>
+        </div>
+        <div className="grid grid-cols-2 gap-3">
+          <div className="space-y-0.5">
+            <p className="text-[10px] text-zinc-600 uppercase tracking-wider">Proyectado</p>
+            <p className={`text-2xl font-bold tabular-nums ${
+              projected.salesIncrementPct >= 0 ? 'text-blue-400' : 'text-rose-400'
+            }`}>
+              {formatDelta(projected.salesIncrementPct, 1)}
+            </p>
+            <p className="text-[10px] text-zinc-500">
+              en ventas mensuales
+            </p>
+          </div>
+          <div className="space-y-0.5">
+            <p className="text-[10px] text-zinc-600 uppercase tracking-wider">Agresivo</p>
+            <p className={`text-2xl font-bold tabular-nums ${
+              aggressive.salesIncrementPct >= 0 ? 'text-brand-gold' : 'text-rose-400'
+            }`}>
+              {formatDelta(aggressive.salesIncrementPct, 1)}
+            </p>
+            <p className="text-[10px] text-zinc-500">
+              deltas × {AGGRESSIVE_MULTIPLIER}×
+            </p>
+          </div>
+        </div>
       </div>
 
       {/* Aggressive note */}
@@ -33,8 +70,8 @@ export function ProjectionPanel({ deltas, onChange }: Props) {
         </p>
       </div>
 
+      {/* ── DETAIL: The three growth levers ──────────────────────────────── */}
       <div className="space-y-5">
-        {/* Sesiones */}
         <SliderInput
           label="Crecimiento de sesiones"
           value={deltas.sessionsDeltaPct}
@@ -42,12 +79,10 @@ export function ProjectionPanel({ deltas, onChange }: Props) {
           max={BOUNDS.sessionsDeltaPct.max}
           step={BOUNDS.sessionsDeltaPct.step}
           onChange={v => onChange({ sessionsDeltaPct: v })}
-          format={deltaFormat}
+          format={deltaFmt}
           color="blue"
           tooltip="% de crecimiento orgánico en sesiones (SEO, contenido, referidos, alianzas). El impacto de la pauta se calcula por separado con elasticidad."
         />
-
-        {/* Tasa de conversión */}
         <SliderInput
           label="Mejora en conversión"
           value={deltas.crImprovementPct}
@@ -55,12 +90,10 @@ export function ProjectionPanel({ deltas, onChange }: Props) {
           max={BOUNDS.crImprovementPct.max}
           step={BOUNDS.crImprovementPct.step}
           onChange={v => onChange({ crImprovementPct: v })}
-          format={deltaFormat}
+          format={deltaFmt}
           color="blue"
           tooltip="% de mejora sobre la tasa de conversión actual. Ej: +33% sobre 1.2% → 1.6%. Puede venir de UX, checkout, oferta, branding, automatizaciones."
         />
-
-        {/* Inversión en pauta */}
         <SliderInput
           label="Cambio en inversión pauta"
           value={deltas.adSpendDeltaPct}
@@ -68,13 +101,13 @@ export function ProjectionPanel({ deltas, onChange }: Props) {
           max={BOUNDS.adSpendDeltaPct.max}
           step={BOUNDS.adSpendDeltaPct.step}
           onChange={v => onChange({ adSpendDeltaPct: v })}
-          format={deltaFormat}
+          format={deltaFmt}
           color="blue"
-          tooltip="% de cambio en la inversión mensual en pauta. El impacto en sesiones usa elasticidad 0.65 (rendimientos decrecientes). Aumentar pauta sin mejorar conversión tiene límites."
+          tooltip="% de cambio en la inversión mensual en pauta. El impacto en sesiones usa elasticidad 0.65 (rendimientos decrecientes)."
         />
       </div>
 
-      {/* Elasticity explanation */}
+      {/* Elasticity note */}
       <div className="card-sm px-3 py-2.5 space-y-1">
         <p className="text-[10px] font-medium text-zinc-500 uppercase tracking-wider">Modelo de elasticidad</p>
         <p className="text-[11px] text-zinc-600 leading-relaxed">

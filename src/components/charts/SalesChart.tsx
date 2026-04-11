@@ -1,17 +1,16 @@
 import {
   BarChart, Bar, XAxis, YAxis, CartesianGrid,
-  Tooltip, Legend, ResponsiveContainer, Cell,
+  Tooltip, Legend, ResponsiveContainer,
 } from 'recharts'
-import type { CurrentInputs, ScenarioResult } from '../../types'
+import type { SimInputs, ScenarioResult } from '../../types'
 import { formatCOP } from '../../lib/formatters'
 
 interface Props {
-  inputs: CurrentInputs
+  inputs: SimInputs
   projected: ScenarioResult
   aggressive: ScenarioResult
 }
 
-// Custom tooltip
 const CustomTooltip = ({ active, payload, label }: any) => {
   if (!active || !payload?.length) return null
   return (
@@ -32,15 +31,15 @@ export function SalesChart({ inputs, projected, aggressive }: Props) {
   const data = [
     {
       name: 'Ventas',
-      Actual:      inputs.sales,
-      Proyectado:  projected.sales,
-      Agresivo:    aggressive.sales,
+      Actual:     inputs.sales,
+      Proyectado: projected.sales,
+      Agresivo:   aggressive.sales,
     },
     {
       name: 'Inc. Ventas',
-      Actual:      0,
-      Proyectado:  Math.max(projected.salesIncrement, 0),
-      Agresivo:    Math.max(aggressive.salesIncrement, 0),
+      Actual:     0,
+      Proyectado: Math.max(projected.salesIncrement, 0),
+      Agresivo:   Math.max(aggressive.salesIncrement, 0),
     },
   ]
 

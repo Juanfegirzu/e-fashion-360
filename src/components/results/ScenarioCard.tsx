@@ -1,18 +1,15 @@
 import { TrendingUp } from 'lucide-react'
-import type { CurrentInputs, CurrentMetrics, ScenarioResult } from '../../types'
+import type { SimInputs, ScenarioResult } from '../../types'
 import { formatCOP, formatPct, formatRatio, formatNumber, formatROI, formatMonths, formatDelta } from '../../lib/formatters'
 
 interface ScenarioCardProps {
   scenario: ScenarioResult | null
-  current?: { inputs: CurrentInputs; metrics: CurrentMetrics }
+  current?: SimInputs
   isCurrentScenario?: boolean
 }
 
 export function ScenarioCard({ scenario, current, isCurrentScenario }: ScenarioCardProps) {
   if (isCurrentScenario && current) {
-    const { inputs, metrics } = current
-    const orders = metrics.orders
-
     return (
       <div className="card p-5 space-y-4">
         <div className="flex items-center justify-between">
@@ -21,7 +18,7 @@ export function ScenarioCard({ scenario, current, isCurrentScenario }: ScenarioC
               Actual
             </span>
             <p className="text-lg font-semibold text-zinc-100 mt-0.5">
-              {formatCOP(inputs.sales, true)}
+              {formatCOP(current.sales, true)}
             </p>
           </div>
           <div className="w-9 h-9 rounded-full bg-zinc-800 flex items-center justify-center">
@@ -30,20 +27,20 @@ export function ScenarioCard({ scenario, current, isCurrentScenario }: ScenarioC
         </div>
 
         <div className="space-y-2">
-          <Row label="Sesiones"    value={formatNumber(inputs.sessions)} />
-          <Row label="Conversión"  value={formatPct(inputs.conversionRate, 2)} />
-          <Row label="Pedidos"     value={formatNumber(orders)} />
-          <Row label="Ticket"      value={formatCOP(metrics.avgTicket, true)} />
-          <Row label="ROAS"        value={formatRatio(inputs.roas)} />
-          <Row label="CPA"         value={formatCOP(metrics.cpa, true)} />
-          <Row label="MER"         value={formatRatio(metrics.mer)} />
-          <Row label="Pauta"       value={formatCOP(inputs.adSpend, true)} />
+          <Row label="Sesiones"   value={formatNumber(current.sessions)} />
+          <Row label="Conversión" value={formatPct(current.conversionRate, 2)} />
+          <Row label="Pedidos"    value={formatNumber(current.orders)} />
+          <Row label="Ticket"     value={formatCOP(current.avgTicket, true)} />
+          <Row label="ROAS"       value={formatRatio(current.roas)} />
+          <Row label="CPA"        value={formatCOP(current.cpa, true)} />
+          <Row label="MER"        value={formatRatio(current.mer)} />
+          <Row label="Pauta"      value={formatCOP(current.adSpend, true)} />
         </div>
       </div>
     )
   }
 
-  if (!scenario) return null
+  if (!scenario || !current) return null
 
   const isAggressive = scenario.label === 'Agresivo'
 
@@ -75,7 +72,6 @@ export function ScenarioCard({ scenario, current, isCurrentScenario }: ScenarioC
         </div>
       </div>
 
-      {/* Increment highlight */}
       {scenario.salesIncrement > 0 && (
         <div className="flex items-center gap-2 bg-emerald-500/10 border border-emerald-500/20 rounded-lg px-3 py-2">
           <TrendingUp size={13} className="text-emerald-400 flex-shrink-0" />
@@ -89,35 +85,35 @@ export function ScenarioCard({ scenario, current, isCurrentScenario }: ScenarioC
         <Row
           label="Sesiones"
           value={formatNumber(scenario.sessions)}
-          delta={`+${((scenario.sessions / (current?.inputs.sessions ?? 1) - 1) * 100).toFixed(0)}%`}
+          delta={`+${((scenario.sessions / current.sessions - 1) * 100).toFixed(0)}%`}
         />
         <Row
           label="Conversión"
           value={formatPct(scenario.conversionRate, 2)}
-          delta={`+${((scenario.conversionRate / (current?.inputs.conversionRate ?? 1) - 1) * 100).toFixed(0)}%`}
+          delta={`+${((scenario.conversionRate / current.conversionRate - 1) * 100).toFixed(0)}%`}
         />
         <Row label="Pedidos"  value={formatNumber(scenario.orders)} />
         <Row label="Ticket"   value={formatCOP(scenario.avgTicket, true)} />
-        <Row label="ROAS"     value={formatRatio(scenario.roas)}
+        <Row
+          label="ROAS"
+          value={formatRatio(scenario.roas)}
           delta={scenario.roasDiff >= 0 ? `+${scenario.roasDiff.toFixed(2)}x` : `${scenario.roasDiff.toFixed(2)}x`}
           deltaPositive={scenario.roasDiff >= 0}
         />
-        <Row label="CPA"      value={formatCOP(scenario.cpa, true)} />
-        <Row label="MER"      value={formatRatio(scenario.mer)} />
-        <Row label="Pauta"    value={formatCOP(scenario.adSpend, true)} />
+        <Row label="CPA"  value={formatCOP(scenario.cpa, true)} />
+        <Row label="MER"  value={formatRatio(scenario.mer)} />
+        <Row label="Pauta" value={formatCOP(scenario.adSpend, true)} />
       </div>
 
-      {/* EF360 metrics */}
       <div className="border-t border-zinc-800 pt-3 space-y-2">
         <p className="text-[10px] font-medium text-zinc-600 uppercase tracking-wider">E-Fashion 360</p>
-        <Row label="Inversión"  value={formatCOP(scenario.efashion360, true)} />
+        <Row label="Inversión" value={formatCOP(scenario.efashion360, true)} />
         <Row
           label="ROI"
           value={formatROI(scenario.roi)}
-          delta={null}
           valueColor={scenario.roi > 0 ? 'text-emerald-400' : 'text-rose-400'}
         />
-        <Row label="Payback"  value={formatMonths(scenario.paybackMonths)} />
+        <Row label="Payback" value={formatMonths(scenario.paybackMonths)} />
       </div>
     </div>
   )

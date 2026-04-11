@@ -1,21 +1,20 @@
 import { useState } from 'react'
 import { KPICard } from './KPICard'
-import type { CurrentInputs, CurrentMetrics, ScenarioResult } from '../../types'
+import type { SimInputs, ScenarioResult } from '../../types'
 import {
   formatCOP, formatPct, formatRatio, formatNumber,
   formatROI, formatMonths,
 } from '../../lib/formatters'
 
 interface Props {
-  inputs: CurrentInputs
-  metrics: CurrentMetrics
+  inputs: SimInputs
   projected: ScenarioResult
   aggressive: ScenarioResult
 }
 
 type Tab = 'projected' | 'aggressive'
 
-export function ResultsPanel({ inputs, metrics, projected, aggressive }: Props) {
+export function ResultsPanel({ inputs, projected, aggressive }: Props) {
   const [tab, setTab] = useState<Tab>('projected')
   const s = tab === 'projected' ? projected : aggressive
 
@@ -27,7 +26,6 @@ export function ResultsPanel({ inputs, metrics, projected, aggressive }: Props) 
           <h2 className="text-sm font-semibold text-zinc-100">Resultados proyectados</h2>
           <p className="text-xs text-zinc-500 mt-0.5">Comparativa vs. escenario actual</p>
         </div>
-        {/* Scenario tabs */}
         <div className="flex bg-zinc-800 rounded-lg p-0.5 gap-0.5">
           {(['projected', 'aggressive'] as Tab[]).map(t => (
             <button
@@ -78,12 +76,12 @@ export function ResultsPanel({ inputs, metrics, projected, aggressive }: Props) 
           label="MER"
           value={formatRatio(s.mer)}
           size="sm"
-          tooltip="Marketing Efficiency Ratio: Ventas / Pauta. Igual al ROAS en este modelo."
+          tooltip="Marketing Efficiency Ratio: Ventas / Pauta."
         />
         <KPICard
           label="CPA est."
           value={formatCOP(s.cpa, true)}
-          delta={s.cpa - metrics.cpa}
+          delta={s.cpa - inputs.cpa}
           deltaFormat="abs"
           deltaInverse
           size="sm"
@@ -98,7 +96,7 @@ export function ResultsPanel({ inputs, metrics, projected, aggressive }: Props) 
           value={formatNumber(s.sessions)}
           delta={(s.sessions / inputs.sessions - 1) * 100}
           size="sm"
-          tooltip="Sesiones proyectadas combinando crecimiento orgánico y efecto de la pauta (con elasticidad 0.65)."
+          tooltip="Sesiones proyectadas combinando crecimiento orgánico y efecto de la pauta."
         />
         <KPICard
           label="Conversión"
@@ -110,7 +108,7 @@ export function ResultsPanel({ inputs, metrics, projected, aggressive }: Props) 
         <KPICard
           label="Pedidos est."
           value={formatNumber(s.orders)}
-          delta={(s.orders / metrics.orders - 1) * 100}
+          delta={(s.orders / inputs.orders - 1) * 100}
           size="sm"
           tooltip="Pedidos = Sesiones × Tasa de conversión."
         />
@@ -118,7 +116,7 @@ export function ResultsPanel({ inputs, metrics, projected, aggressive }: Props) 
           label="Ticket prom."
           value={formatCOP(s.avgTicket, true)}
           size="sm"
-          tooltip="Ticket promedio usado en la proyección (derivado del escenario actual o manual)."
+          tooltip="Ticket promedio (mismo que el actual — la proyección no cambia el ticket)."
         />
       </div>
 
@@ -145,10 +143,9 @@ export function ResultsPanel({ inputs, metrics, projected, aggressive }: Props) 
             label="Payback"
             value={formatMonths(s.paybackMonths)}
             size="sm"
-            tooltip="Meses para recuperar la inversión mensual en EF360 con el ingreso incremental generado."
+            tooltip="Meses para recuperar la inversión mensual en EF360 con el ingreso incremental."
           />
         </div>
-        {/* ROI bar */}
         {s.roi > 0 && (
           <div className="space-y-1">
             <div className="flex justify-between text-[10px] text-zinc-600">

@@ -1,39 +1,99 @@
 /**
- * CURRENT SCENARIO CALCULATIONS
- * ──────────────────────────────
- * Pure functions that derive all metrics from the user's baseline inputs.
- * No side effects, safe to call in useMemo.
- */
-
-import type { CurrentInputs, CurrentMetrics } from '../types'
-
-/**
- * Compute all derived metrics for the CURRENT scenario.
+ * CASCADE ENGINE
+ * ──────────────
+ * When the user moves a slider for any metric, cascadeFrom() recalculates
+ * all mathematically-linked metrics to maintain consistency.
  *
- * @param inputs   - Raw user inputs
- * @param useAuto  - If true, avgTicket is derived from sales / orders
- * @param manual   - Manual avgTicket override (used when useAuto = false)
+ * Cascade rules (which field drives which):
+ *   sessions        → orders, avgTicket, cpa
+ *   conversionRate  → orders, avgTicket, cpa
+ *   orders          → conversionRate, avgTicket, cpa
+ *   avgTicket       → sales, roas, mer
+ *   sales           → roas, avgTicket, mer
+ *   adSpend         → roas, cpa, mer
+ *   roas            → adSpend, cpa, mer
+ *   cpa             → adSpend, roas, mer
+ *   efashion360     → no cascade (independent)
+ *   mer             → read-only, no slider
  */
-export function computeCurrentMetrics(
-  inputs: CurrentInputs,
-  useAuto: boolean,
-  manual: number,
-): CurrentMetrics {
-  const { sales, sessions, conversionRate, adSpend } = inputs
 
-  // Guard against division by zero / nonsensical inputs
-  const safeSessions = Math.max(sessions, 1)
-  const safeCR       = Math.max(conversionRate, 0.0001)
-  const safeAdSpend  = Math.max(adSpend, 1)
+import type { SimInputs } from '../types'
 
-  const orders    = safeSessions * safeCR
-  const safeOrders = Math.max(orders, 0.01)
+type CascadeField = Exclude<keyof SimInputs, 'mer'>
 
-  const autoAvgTicket = sales / safeOrders
-  const avgTicket     = useAuto ? autoAvgTicket : Math.max(manual, 1_000)
+function safe(n: number, fallback: number): number {
+  return isFinite(n) && n > 0 ? n : fallback
+}
 
-  const cpa = safeAdSpend / safeOrders
-  const mer = sales / safeAdSpend   // MER ≈ ROAS when all revenue is tracked
+export function cascadeFrom(
+  field: CascadeField,
+  value: number,
+  current: SimInputs,
+): SimInputs {
+  // Apply the new value first
+  const s: SimInputs = { ...current, [field]: value }
 
-  return { orders, avgTicket, cpa, mer }
+  switch (field) {
+    case 'sessions': {
+      const orders    = safe(s.sessions * s.conversionRate, s.orders)
+      const avgTicket = safe(s.sales / orders, s.avgTicket)
+      const cpa       = safe(s.adSpend / orders, s.cpa)
+      return { ...s, orders, avgTicket, cpa }
+    }
+
+    case 'conversionRate': {
+      const orders    = safe(s.sessions * s.conversionRate, s.orders)
+      const avgTicket = safe(s.sales / orders, s.avgTicket)
+      const cpa       = safe(s.adSpend / orders, s.cpa)
+      return { ...s, orders, avgTicket, cpa }
+    }
+
+    case 'orders': {
+      const conversionRate = safe(s.orders / s.sessions, s.conversionRate)
+      const avgTicket      = safe(s.sales / s.orders, s.avgTicket)
+      const cpa            = safe(s.adSpend / s.orders, s.cpa)
+      return { ...s, conversionRate, avgTicket, cpa }
+    }
+
+    case 'avgTicket': {
+      const sales = safe(s.orders * s.avgTicket, s.sales)
+      const roas  = safe(sales / s.adSpend, s.roas)
+      const mer   = roas
+      return { ...s, sales, roas, mer }
+    }
+
+    case 'sales': {
+      const roas      = safe(s.sales / s.adSpend, s.roas)
+      const avgTicket = safe(s.sales / s.orders, s.avgTicket)
+      const mer       = roas
+      return { ...s, roas, avgTicket, mer }
+    }
+
+    case 'adSpend': {
+      const roas = safe(s.sales / s.adSpend, s.roas)
+      const cpa  = safe(s.adSpend / s.orders, s.cpa)
+      const mer  = roas
+      return { ...s, roas, cpa, mer }
+    }
+
+    case 'roas': {
+      const adSpend = safe(s.sales / s.roas, s.adSpend)
+      const cpa     = safe(adSpend / s.orders, s.cpa)
+      const mer     = s.roas
+      return { ...s, adSpend, cpa, mer }
+    }
+
+    case 'cpa': {
+      const adSpend = safe(s.cpa * s.orders, s.adSpend)
+      const roas    = safe(s.sales / adSpend, s.roas)
+      const mer     = roas
+      return { ...s, adSpend, roas, mer }
+    }
+
+    case 'efashion360':
+      return s  // independent, no cascade
+
+    default:
+      return s
+  }
 }

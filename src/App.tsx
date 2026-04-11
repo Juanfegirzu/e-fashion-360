@@ -15,7 +15,6 @@ import { StrategicReading } from './components/StrategicReading'
 export default function App() {
   const sim = useSimulator()
 
-  // Sync dark mode class on <html>
   useEffect(() => {
     const root = document.documentElement
     if (sim.darkMode) {
@@ -58,15 +57,12 @@ export default function App() {
           <div className="space-y-5">
             <CurrentScenarioPanel
               inputs={sim.inputs}
-              metrics={sim.currentMetrics}
-              useAutoTicket={sim.useAutoTicket}
-              manualTicket={sim.manualTicket}
-              onChangeInputs={sim.setInputs}
-              onSetAutoTicket={sim.setUseAutoTicket}
-              onSetManualTicket={sim.setManualTicket}
+              setField={sim.setField}
             />
             <ProjectionPanel
               deltas={sim.deltas}
+              projected={sim.projected}
+              aggressive={sim.aggressive}
               onChange={sim.setDeltas}
             />
           </div>
@@ -75,7 +71,6 @@ export default function App() {
           <div className="space-y-5">
             <ResultsPanel
               inputs={sim.inputs}
-              metrics={sim.currentMetrics}
               projected={sim.projected}
               aggressive={sim.aggressive}
             />
@@ -92,16 +87,16 @@ export default function App() {
           <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
             <ScenarioCard
               scenario={null}
-              current={{ inputs: sim.inputs, metrics: sim.currentMetrics }}
+              current={sim.inputs}
               isCurrentScenario
             />
             <ScenarioCard
               scenario={sim.projected}
-              current={{ inputs: sim.inputs, metrics: sim.currentMetrics }}
+              current={sim.inputs}
             />
             <ScenarioCard
               scenario={sim.aggressive}
-              current={{ inputs: sim.inputs, metrics: sim.currentMetrics }}
+              current={sim.inputs}
             />
           </div>
         </div>
@@ -120,7 +115,6 @@ export default function App() {
                 aggressive={sim.aggressive}
               />
               <div className="space-y-6">
-                {/* Quick stats sidebar */}
                 <div className="card p-5 space-y-4">
                   <h3 className="text-sm font-semibold text-zinc-100">Resumen de impacto</h3>
                   <div className="space-y-3">
@@ -160,7 +154,6 @@ export default function App() {
 
             <MetricsChart
               inputs={sim.inputs}
-              metrics={sim.currentMetrics}
               projected={sim.projected}
               aggressive={sim.aggressive}
             />

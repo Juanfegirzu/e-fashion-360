@@ -2,12 +2,10 @@ import {
   BarChart, Bar, XAxis, YAxis, CartesianGrid,
   Tooltip, Legend, ResponsiveContainer,
 } from 'recharts'
-import type { CurrentInputs, CurrentMetrics, ScenarioResult } from '../../types'
-import { formatRatio, formatNumber, formatPct } from '../../lib/formatters'
+import type { SimInputs, ScenarioResult } from '../../types'
 
 interface Props {
-  inputs: CurrentInputs
-  metrics: CurrentMetrics
+  inputs: SimInputs
   projected: ScenarioResult
   aggressive: ScenarioResult
 }
@@ -28,31 +26,31 @@ const CustomTooltip = ({ active, payload, label }: any) => {
   )
 }
 
-export function MetricsChart({ inputs, metrics, projected, aggressive }: Props) {
+export function MetricsChart({ inputs, projected, aggressive }: Props) {
   const roasData = [
-    { name: 'Actual',      ROAS: inputs.roas,     MER: metrics.mer },
-    { name: 'Proyectado',  ROAS: projected.roas,  MER: projected.mer },
-    { name: 'Agresivo',    ROAS: aggressive.roas, MER: aggressive.mer },
+    { name: 'Actual',     ROAS: inputs.roas,    MER: inputs.mer },
+    { name: 'Proyectado', ROAS: projected.roas, MER: projected.mer },
+    { name: 'Agresivo',   ROAS: aggressive.roas, MER: aggressive.mer },
   ]
 
   const convData = [
     {
       name: 'Actual',
-      Sesiones: inputs.sessions / 1000,
+      Sesiones:  inputs.sessions / 1000,
       'Conv. %': inputs.conversionRate * 100,
-      Pedidos:  metrics.orders / 100,
+      Pedidos:   inputs.orders / 100,
     },
     {
       name: 'Proyectado',
-      Sesiones: projected.sessions / 1000,
+      Sesiones:  projected.sessions / 1000,
       'Conv. %': projected.conversionRate * 100,
-      Pedidos:  projected.orders / 100,
+      Pedidos:   projected.orders / 100,
     },
     {
       name: 'Agresivo',
-      Sesiones: aggressive.sessions / 1000,
+      Sesiones:  aggressive.sessions / 1000,
       'Conv. %': aggressive.conversionRate * 100,
-      Pedidos:  aggressive.orders / 100,
+      Pedidos:   aggressive.orders / 100,
     },
   ]
 
@@ -81,9 +79,7 @@ export function MetricsChart({ inputs, metrics, projected, aggressive }: Props) 
       <div className="card p-5 space-y-4">
         <div>
           <h3 className="text-sm font-semibold text-zinc-100">Sesiones & Conversión</h3>
-          <p className="text-xs text-zinc-500 mt-0.5">
-            Sesiones (÷1K) · Conv. % · Pedidos (÷100)
-          </p>
+          <p className="text-xs text-zinc-500 mt-0.5">Sesiones (÷1K) · Conv. % · Pedidos (÷100)</p>
         </div>
         <ResponsiveContainer width="100%" height={180}>
           <BarChart data={convData} barGap={4} barCategoryGap="35%">

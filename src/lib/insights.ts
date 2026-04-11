@@ -2,13 +2,12 @@
  * DYNAMIC INSIGHTS ENGINE
  * ────────────────────────
  * Generates contextual messages based on the combination of inputs and results.
- * These messages are central to the commercial narrative of the simulator.
  */
 
-import type { CurrentInputs, ProjectionDeltas, ScenarioResult, InsightMessage } from '../types'
+import type { SimInputs, ProjectionDeltas, ScenarioResult, InsightMessage } from '../types'
 
 export function generateInsights(
-  inputs: CurrentInputs,
+  inputs: SimInputs,
   deltas: ProjectionDeltas,
   projected: ScenarioResult,
 ): InsightMessage[] {
@@ -21,7 +20,7 @@ export function generateInsights(
   const crNew    = projected.conversionRate * 100
   const sessGrowth = projected.sessions / sessions - 1
 
-  // ── Conversion rate leverage ─────────────────────────────────────────────
+  // ── Conversion rate leverage ──────────────────────────────────────────────
   if (crPct < 1.5 && crImprovementPct === 0) {
     messages.push({
       id: 'low-cr-untapped',
@@ -38,7 +37,7 @@ export function generateInsights(
     })
   }
 
-  // ── Ad spend without CR improvement ─────────────────────────────────────
+  // ── Ad spend without CR improvement ──────────────────────────────────────
   if (adSpendDeltaPct > 20 && crImprovementPct < 10) {
     messages.push({
       id: 'spend-no-cr',
@@ -49,15 +48,15 @@ export function generateInsights(
 
   // ── Both sessions and CR improving ───────────────────────────────────────
   if (sessionsDeltaPct > 15 && crImprovementPct > 15) {
-    const compoundEffect = ((1 + sessionsDeltaPct / 100) * (1 + crImprovementPct / 100) - 1) * 100
+    const compound = ((1 + sessionsDeltaPct / 100) * (1 + crImprovementPct / 100) - 1) * 100
     messages.push({
       id: 'compound-growth',
-      message: `Cuando sesiones y conversión mejoran juntas, el efecto es multiplicativo: +${sessionsDeltaPct}% sesiones × +${crImprovementPct}% CR = ~+${compoundEffect.toFixed(0)}% en pedidos. Así se crece en serio.`,
+      message: `Cuando sesiones y conversión mejoran juntas, el efecto es multiplicativo: +${sessionsDeltaPct}% sesiones × +${crImprovementPct}% CR = ~+${compound.toFixed(0)}% en pedidos. Así se crece en serio.`,
       type: 'positive',
     })
   }
 
-  // ── CR improvement is the strongest lever ───────────────────────────────
+  // ── CR is the strongest lever ─────────────────────────────────────────────
   if (crImprovementPct > adSpendDeltaPct && crImprovementPct > sessionsDeltaPct) {
     messages.push({
       id: 'cr-strongest',
@@ -66,7 +65,7 @@ export function generateInsights(
     })
   }
 
-  // ── ROAS improvement ─────────────────────────────────────────────────────
+  // ── ROAS improvement ──────────────────────────────────────────────────────
   if (projected.roas > inputs.roas * 1.2) {
     messages.push({
       id: 'roas-boost',
@@ -75,7 +74,7 @@ export function generateInsights(
     })
   }
 
-  // ── EF360 ROI context ────────────────────────────────────────────────────
+  // ── EF360 ROI context ─────────────────────────────────────────────────────
   if (projected.roi > 3) {
     messages.push({
       id: 'ef360-strong-roi',
@@ -90,11 +89,11 @@ export function generateInsights(
     })
   }
 
-  // ── Payback context ──────────────────────────────────────────────────────
+  // ── Payback context ───────────────────────────────────────────────────────
   if (projected.paybackMonths < 1) {
     messages.push({
       id: 'fast-payback',
-      message: `El payback estimado del servicio es menor a un mes. La inversión se recupera dentro del mismo ciclo de facturación.`,
+      message: 'El payback estimado del servicio es menor a un mes. La inversión se recupera dentro del mismo ciclo de facturación.',
       type: 'positive',
     })
   } else if (projected.paybackMonths <= 3) {
@@ -105,7 +104,7 @@ export function generateInsights(
     })
   }
 
-  // ── Low total growth warning ─────────────────────────────────────────────
+  // ── Low growth warning ────────────────────────────────────────────────────
   if (projected.salesIncrementPct < 5 && (adSpendDeltaPct > 10 || sessionsDeltaPct > 10)) {
     messages.push({
       id: 'low-growth-warning',
@@ -114,7 +113,7 @@ export function generateInsights(
     })
   }
 
-  // ── Structural ecommerce insight (always present) ───────────────────────
+  // ── Structural limit ──────────────────────────────────────────────────────
   if (sessGrowth > 0.3 && crNew < 1.5) {
     messages.push({
       id: 'structural-limit',
@@ -123,7 +122,6 @@ export function generateInsights(
     })
   }
 
-  // Ensure at least one message appears
   if (messages.length === 0) {
     messages.push({
       id: 'default',
@@ -132,34 +130,35 @@ export function generateInsights(
     })
   }
 
-  return messages.slice(0, 4) // cap at 4 insights for clean UI
+  return messages.slice(0, 4)
 }
 
 export function generateStrategicReading(
-  inputs: CurrentInputs,
+  inputs: SimInputs,
+  deltas: ProjectionDeltas,
   projected: ScenarioResult,
   aggressive: ScenarioResult,
 ): string {
-  const crPct   = (inputs.conversionRate * 100).toFixed(1)
-  const crNew   = (projected.conversionRate * 100).toFixed(1)
-  const inc     = projected.salesIncrementPct.toFixed(0)
-  const aggInc  = aggressive.salesIncrementPct.toFixed(0)
-  const roiPct  = (projected.roi * 100).toFixed(0)
+  const crPct  = (inputs.conversionRate * 100).toFixed(1)
+  const crNew  = (projected.conversionRate * 100).toFixed(1)
+  const inc    = projected.salesIncrementPct.toFixed(0)
+  const aggInc = aggressive.salesIncrementPct.toFixed(0)
+  const roiPct = (projected.roi * 100).toFixed(0)
 
-  return `El negocio opera hoy con ${formatCOPSimple(inputs.sales)} COP en ventas mensuales y una conversión del ${crPct}%, lo que indica un espacio de optimización relevante en el funnel. Con las mejoras proyectadas, la conversión alcanzaría el ${crNew}%, generando un crecimiento del ${inc}% en ventas (escenario conservador) y hasta un ${aggInc}% en el escenario agresivo — sin necesidad de multiplicar la inversión en pauta.
+  return `El negocio opera hoy con ${fmt(inputs.sales)} COP en ventas mensuales y una conversión del ${crPct}%, lo que indica un espacio de optimización relevante en el funnel. Con las mejoras proyectadas, la conversión alcanzaría el ${crNew}%, generando un crecimiento del ${inc}% en ventas (escenario conservador) y hasta un ${aggInc}% en el escenario agresivo — sin necesidad de multiplicar la inversión en pauta.
 
-E-Fashion 360, con una inversión de ${formatCOPSimple(inputs.efashion360)} COP mensuales, actuaría como la palanca estratégica que habilita estas mejoras: optimización del sitio, estructura comercial, automatizaciones y eficiencia publicitaria. El retorno proyectado sobre esa inversión es del ${roiPct}%, con un payback estimado de ${formatMonthsSimple(projected.paybackMonths)}.
+E-Fashion 360, con una inversión de ${fmt(inputs.efashion360)} COP mensuales, actuaría como la palanca estratégica que habilita estas mejoras: optimización del sitio, estructura comercial, automatizaciones y eficiencia publicitaria. El retorno proyectado sobre esa inversión es del ${roiPct}%, con un payback estimado de ${fmtMonths(projected.paybackMonths)}.
 
 La conclusión estratégica es clara: el mayor potencial de crecimiento no está en escalar pauta indiscriminadamente, sino en mejorar la estructura del ecommerce para que cada visita convierta mejor. Ahí es exactamente donde opera E-Fashion 360.`
 }
 
-function formatCOPSimple(v: number): string {
+function fmt(v: number): string {
   if (v >= 1_000_000) return `${(v / 1_000_000).toFixed(1)}M`
   if (v >= 1_000) return `${(v / 1_000).toFixed(0)}K`
   return v.toFixed(0)
 }
 
-function formatMonthsSimple(v: number): string {
+function fmtMonths(v: number): string {
   if (!isFinite(v) || v > 36) return 'más de 36 meses'
   return `${parseFloat(v.toFixed(1))} ${v === 1 ? 'mes' : 'meses'}`
 }
